@@ -1,6 +1,5 @@
 package com.unir.tfg.gastroarcea.ui.screens
 
-import android.R.attr.password
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,33 +30,40 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.unir.tfg.gastroarcea.ui.theme.GastroArceaTheme
 import com.unir.tfg.gastroarcea.ui.viewmodel.LoginUiState
 import com.unir.tfg.gastroarcea.ui.viewmodel.LoginViewModel
 import com.unir.tfg.gastroarcea.ui.viewmodel.LoginViewModelFactory
 
 
 @Composable
-    fun LoginScreen(modifier: Modifier = Modifier,
-                    onLoginSuccess: () -> Unit,
-                    viewModel: LoginViewModel = viewModel(factory = LoginViewModelFactory())
-                    ) {
-        val uiState by viewModel.uiState.collectAsState()
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    onLoginSuccess: () -> Unit,
+    onGoToRegistro: () -> Unit,
+    viewModel: LoginViewModel = viewModel(factory = LoginViewModelFactory())
+) {
+    val uiState by viewModel.uiState.collectAsState()
 
-        // Login OK: notificamos para pasar a la siguiente pantalla
-        LaunchedEffect(uiState) {
-            if (uiState is LoginUiState.Success) {
-                onLoginSuccess()
-            }
+    // Login OK: notificamos para pasar a la siguiente pantalla
+    //Control del estado para la navegación: ejecuta la navegacion
+    //despues de la recomposición de la pantalla
+    LaunchedEffect(uiState) {
+        if (uiState is LoginUiState.Success) {
+            onLoginSuccess()
         }
+    }
 
-        //Estados para el email y contraseña
-        var email by remember { mutableStateOf("") }
-        var contraseña by remember { mutableStateOf("") }
+    //Estados para el email y contraseña
+    var email by remember { mutableStateOf("") }
+    var contrasena by remember { mutableStateOf("") }
 
-        //UI
+    //UI
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -83,8 +92,8 @@ import com.unir.tfg.gastroarcea.ui.viewmodel.LoginViewModelFactory
                 Spacer(modifier = Modifier.height(8.dp))
 
                 OutlinedTextField(
-                    value = contraseña,
-                    onValueChange = { contraseña = it },
+                    value = contrasena,
+                    onValueChange = { contrasena = it },
                     label = { Text("Contraseña") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -96,8 +105,8 @@ import com.unir.tfg.gastroarcea.ui.viewmodel.LoginViewModelFactory
 
                 Button(
                     onClick = {
-                        if (email.isNotBlank() && contraseña.isNotBlank()) {
-                            viewModel.onLoginClick(email, contraseña)
+                        if (email.isNotBlank() && contrasena.isNotBlank()) {
+                            viewModel.onLoginClick(email, contrasena)
                         }
                     },
                     enabled = uiState !is LoginUiState.Loading,
@@ -106,26 +115,42 @@ import com.unir.tfg.gastroarcea.ui.viewmodel.LoginViewModelFactory
                     Text("Entrar")
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
+                TextButton(
+                    onClick = onGoToRegistro
+                ) {
+                    Text("¿No tienes cuenta? Regístrate aquí")
+                }
+
+                //Control de estados para la parte visual
                 when (val state = uiState) {
-                    is LoginUiState.Idle -> { /* Estado inicial */ }
+                    is LoginUiState.Idle -> { /* Estado inicial */
+                    }
+
                     is LoginUiState.Loading -> CircularProgressIndicator()
                     is LoginUiState.Success -> Text("¡Conexión y Login OK!")
                     is LoginUiState.Error -> {
                         Text("Error: ${state.message}")
-                        contraseña = ""
+                        contrasena = ""
                     }
                 }
             }
         }
     }
+}
 
 
-    @Preview(showBackground = true)
-    @Composable
-    fun LoginScreenPreview() {
-        GastroArceaTheme {
-            Text("Vista previa de la pantalla")
+@Preview(showBackground = true)
+@Composable
+fun LoginScreenPreview() {
+    LoginScreen(
+        onLoginSuccess = {
+            println("Login conseguido")
         }
-    }
+        ,
+        onGoToRegistro = {
+            println("Vamos al registro")
+        }
+    )
+}
