@@ -1,39 +1,15 @@
-package com.unir.tfg.gastroarcea.data
+package com.unir.tfg.gastroarcea.data.ds
 
-import android.R.attr.password
-import io.github.jan.supabase.auth.Auth
+import com.unir.tfg.gastroarcea.data.ds.ClientSupabase.supabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthWeakPasswordException
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.exceptions.RestException
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.storage.Storage
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-object DsSupabase {
-    //Una instancia por proyecto
-    //La libreria de supabase almacena el JWT y lo adjunta en cada llamada a la bbdd
-    //Ojo, sin persistencia
 
-    private val supabaseClient = createSupabaseClient(
-        /*
-        * TODO: quitar el supabasekey de aqui??
-        *  */
-        supabaseUrl = "https://ebhoflrjjhirjbrqjsyh.supabase.co",
-        supabaseKey = "sb_publishable_nAPfei4quCsnWNcp1wWX0g_fhs9bcaG"
-    ) {
-        //Login y creación de usuarios con API HTTPS REST
-        //Conectar con la cadena postgrest expone las credenciales del usuario fijo de conex.
-        //(y pierdes trazabilidad)
-        install(Auth)
-        //Consultas a la bbdd
-        install(Postgrest)
-        //Almacenar imagenes
-        install(Storage)
-    }
-
+class AuthDS {
     /*
     Ojo suspend: no bloquea el hilo principal-> se invoca
     dentro de un lifecycleScope, viewModelScope o LaunchedEffect
@@ -54,6 +30,16 @@ object DsSupabase {
         }
 
     }
+
+    suspend fun getCurrentUser(): String? {
+        try {
+            return supabaseClient.auth.currentUserOrNull()?.id
+        } catch (e: IllegalStateException) {
+            println("No hay ningún usuario autenticado: ${e.message}")
+            return null
+        }
+    }
+
 
     suspend fun logout(): Boolean {
         try {
@@ -89,6 +75,5 @@ object DsSupabase {
             println("Error la contraseña es demasiado debil: ${e3.reasons.joinToString(separator = ", ")}")
             return false
         }
-
     }
 }

@@ -1,9 +1,10 @@
 package com.unir.tfg.gastroarcea.ui.viewmodel
 
-import com.unir.tfg.gastroarcea.data.DsSupabase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.unir.tfg.gastroarcea.domain.validation.ValidarContraseña
+import com.unir.tfg.gastroarcea.domain.repository.AuthRepository
+import com.unir.tfg.gastroarcea.domain.repository.AuthRepositoryInterface
+import com.unir.tfg.gastroarcea.domain.validation.ValidarContrasena
 import com.unir.tfg.gastroarcea.domain.validation.ValidarEmail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,10 +21,10 @@ sealed interface RegistroUiState {
     data class Error(val message: String) : RegistroUiState
 }
 
-class RegistroViewModel : ViewModel() {
+class RegistroViewModel(
+    private val authRepository: AuthRepositoryInterface = AuthRepository() // Instancia tu repositorio
+) : ViewModel() {
 
-    //Propiedad de respaldo: desde fuera solo se lee uiState,
-    //pero el ViewModel puede modificar _uiState
     private val _uiState = MutableStateFlow<RegistroUiState>(RegistroUiState.Idle)
     val uiState: StateFlow<RegistroUiState> = _uiState
 
@@ -48,7 +49,7 @@ class RegistroViewModel : ViewModel() {
         }
 
         val validacionEmail = ValidarEmail()(pEmail)
-        val validacionPass = ValidarContraseña()(pPass)
+        val validacionPass = ValidarContrasena()(pPass)
 
         if (!validacionEmail.valido) {
             _uiState.value =
@@ -70,7 +71,7 @@ class RegistroViewModel : ViewModel() {
             try {
                 //Para separar el procesamiento de IO del de renderizado del MainActivity
                 withContext(Dispatchers.IO) {
-                    if (DsSupabase.registrar(pEmail, pPass, pNombre))
+                    if (authRepository.registrar(pEmail, pPass, pNombre))
                         _uiState.value = RegistroUiState.Success
                     else _uiState.value =
                         RegistroUiState.Error("Se ha producido un error en el proceso de registro")

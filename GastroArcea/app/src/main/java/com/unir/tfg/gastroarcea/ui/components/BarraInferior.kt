@@ -1,8 +1,15 @@
 package com.unir.tfg.gastroarcea.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.unir.tfg.gastroarcea.ui.navigation.BotonesBarraInferior
 
 /**
@@ -14,48 +21,83 @@ fun BarraInferior(
     irAPantalla: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    NavigationBar(
-        modifier = modifier
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surface
     ) {
-        // Home
-        NavigationBarItem(
-            selected = rutaActual == BotonesBarraInferior.Home.ruta,
-            onClick = { irAPantalla(BotonesBarraInferior.Home.ruta) },
-            icon = { Icon(BotonesBarraInferior.Home.icono, contentDescription = BotonesBarraInferior.Home.titulo) },
-            label = { Text(BotonesBarraInferior.Home.titulo) }
-        )
-
-        // Busqueda
-        NavigationBarItem(
-            selected = rutaActual == BotonesBarraInferior.Busqueda.ruta,
-            onClick = { irAPantalla(BotonesBarraInferior.Busqueda.ruta) },
-            icon = { Icon(BotonesBarraInferior.Busqueda.icono, contentDescription = BotonesBarraInferior.Busqueda.titulo) },
-            label = { Text(BotonesBarraInferior.Busqueda.titulo) }
-        )
-
-        // Añadir experiencia
-        NavigationBarItem(
-            selected = rutaActual == BotonesBarraInferior.AddExperiencia.ruta,
-            onClick = {irAPantalla((BotonesBarraInferior.AddExperiencia.ruta))},
-            icon = {
-                Icon(
-                    imageVector = BotonesBarraInferior.AddExperiencia.icono,
-                    contentDescription = BotonesBarraInferior.AddExperiencia.titulo
-                )
-            },
-            label = { Text(BotonesBarraInferior.AddExperiencia.titulo) },
-            colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = MaterialTheme.colorScheme.primary,
-                unselectedTextColor = MaterialTheme.colorScheme.primary
+        NavigationBar(
+            modifier = Modifier.fillMaxWidth(),
+            windowInsets = WindowInsets(0)
+        ) {
+            // Home
+            NavigationBarItem(
+                selected = rutaActual == BotonesBarraInferior.Home.ruta,
+                onClick = {
+                    if (rutaActual != BotonesBarraInferior.Home.ruta) irAPantalla(
+                        BotonesBarraInferior.Home.ruta
+                    )
+                },
+                icon = {
+                    Icon(
+                        BotonesBarraInferior.Home.icono,
+                        contentDescription = BotonesBarraInferior.Home.titulo
+                    )
+                },
+                label = { Text(BotonesBarraInferior.Home.titulo) }
             )
-        )
 
-        //Perfil de usuario
-        NavigationBarItem(
-            selected = rutaActual == BotonesBarraInferior.Perfil.ruta,
-            onClick = { irAPantalla(BotonesBarraInferior.Perfil.ruta) },
-            icon = { Icon(BotonesBarraInferior.Perfil.icono, contentDescription = BotonesBarraInferior.Perfil.titulo) },
-            label = { Text(BotonesBarraInferior.Perfil.titulo) }
-        )
+            // Busqueda
+            NavigationBarItem(
+                selected = rutaActual == BotonesBarraInferior.Busqueda.ruta,
+                onClick = { irAPantalla(BotonesBarraInferior.Busqueda.ruta) },
+                icon = {
+                    Icon(
+                        BotonesBarraInferior.Busqueda.icono,
+                        contentDescription = BotonesBarraInferior.Busqueda.titulo
+                    )
+                },
+                label = { Text(BotonesBarraInferior.Busqueda.titulo) }
+            )
+
+            //Mapa
+            NavigationBarItem(
+                selected = rutaActual == BotonesBarraInferior.Mapa.ruta,
+                onClick = { irAPantalla(BotonesBarraInferior.Mapa.ruta) },
+                icon = {
+                    Icon(
+                        BotonesBarraInferior.Mapa.icono,
+                        contentDescription = BotonesBarraInferior.Mapa.titulo
+                    )
+                },
+                label = { Text(BotonesBarraInferior.Mapa.titulo) }
+            )
+
+            // Añadir experiencia
+            NavigationBarItem(
+                selected = rutaActual == BotonesBarraInferior.AddExperiencia.ruta,
+                onClick = { irAPantalla((BotonesBarraInferior.AddExperiencia.ruta)) },
+                icon = {
+                    Surface(
+                        shape = CircleShape, // o RoundedCornerShape(12.dp)
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = BotonesBarraInferior.AddExperiencia.icono,
+                                contentDescription = BotonesBarraInferior.AddExperiencia.titulo,
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                },
+                label = { Text(BotonesBarraInferior.AddExperiencia.titulo) },
+                colors = NavigationBarItemDefaults.colors(
+                    unselectedIconColor = MaterialTheme.colorScheme.primary,
+                    unselectedTextColor = MaterialTheme.colorScheme.primary
+                )
+            )
+        }
+
     }
 }

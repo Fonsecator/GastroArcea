@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.unir.tfg.gastroarcea.ui.navigation.Screen
+import com.unir.tfg.gastroarcea.ui.screens.AddExperienciaScreen
 import com.unir.tfg.gastroarcea.ui.screens.FeedScreen
 import com.unir.tfg.gastroarcea.ui.screens.LoginScreen
 import com.unir.tfg.gastroarcea.ui.screens.RegistroScreen
@@ -65,6 +65,18 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                        composable(route = Screen.AddExperiencia.name) {
+                            AddExperienciaScreen(
+                                modifier = Modifier.fillMaxSize(),
+                                onAddExperienciaSuccess = {
+                                    navegacion.popBackStack()
+                                },
+                                onCancelExperiencia= {
+                                    navegacion.popBackStack()
+                                }
+                            )
+                        }
+                        //TODO: esta navegacion es distinta.
                         composable(route = Screen.Feed.name) {
                             FeedScreen(
                                 modifier = Modifier.fillMaxSize(),

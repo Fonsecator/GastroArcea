@@ -5,7 +5,7 @@ package com.unir.tfg.gastroarcea.domain.validation
 * Longitud de 8 caracteres.
 * Numeros
 * */
-class ValidarContraseña {
+class ValidarContrasena {
     operator fun invoke(password: String): ResultadoValidacion {
         if (password.length < 8) {
             return ResultadoValidacion(

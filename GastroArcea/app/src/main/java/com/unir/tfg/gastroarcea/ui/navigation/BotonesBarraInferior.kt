@@ -3,6 +3,7 @@ package com.unir.tfg.gastroarcea.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -19,6 +20,7 @@ sealed class BotonesBarraInferior (
 ) {
     object Home : BotonesBarraInferior(Screen.Feed.name, "Inicio", Icons.Default.Home)
     object Busqueda : BotonesBarraInferior("search_screen", "Buscar", Icons.Default.Search)
-    object AddExperiencia : BotonesBarraInferior("Screen.AddExperience","Añadir", Icons.Default.Add)
-    object Perfil : BotonesBarraInferior("profile_screen", "Perfil", Icons.Default.Person)
+    object Mapa : BotonesBarraInferior("map_screen", "Mapa", Icons.Default.Map)
+    object AddExperiencia : BotonesBarraInferior(Screen.AddExperiencia.name,"Añadir", Icons.Default.Add)
+
 }
