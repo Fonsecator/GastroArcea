@@ -8,12 +8,13 @@ import io.github.jan.supabase.exceptions.RestException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-
+/**
+ * DataSource de autenticación: Supabase Auth.
+ */
 class AuthDS {
-    /*
-    Ojo suspend: no bloquea el hilo principal-> se invoca
-    dentro de un lifecycleScope, viewModelScope o LaunchedEffect
-    Login a partir del mail y contraseña*/
+    /**
+     * Login a partir del mail y contraseña
+     */
     suspend fun login(pEmail: String, pPassword: String): Boolean {
         try {
             supabaseClient.auth.signInWith(Email) {
@@ -25,12 +26,15 @@ class AuthDS {
             println("Error de autenticación: ${e.message}")
             return false
         } catch (e2: Exception) {
-            println("Error el servidor de autenticacion no responde: ${e2.message}")
+            println("Error, el servidor de autenticacion no responde: ${e2.message}")
             return false
         }
 
     }
 
+    /**
+     * Devuelve el id del usuario autenticado o null si no hay usuario autenticado
+     */
     suspend fun getCurrentUser(): String? {
         try {
             return supabaseClient.auth.currentUserOrNull()?.id
@@ -41,6 +45,9 @@ class AuthDS {
     }
 
 
+    /**
+     * Cierra la sesion del usuario actual
+     */
     suspend fun logout(): Boolean {
         try {
             supabaseClient.auth.signOut()
@@ -55,6 +62,9 @@ class AuthDS {
 
     }
 
+    /**
+     * Registra un usuario con el email y contraseña. Establece el nombre de usuario.
+     */
     suspend fun registrar(pEmail: String, pPassword: String, pName: String): Boolean {
         try {
             supabaseClient.auth.signUpWith(Email) {

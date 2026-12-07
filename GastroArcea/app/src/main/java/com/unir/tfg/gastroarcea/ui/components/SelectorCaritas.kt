@@ -1,10 +1,10 @@
 package com.unir.tfg.gastroarcea.ui.components
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -18,8 +18,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.unir.tfg.gastroarcea.data.ValoracionExperiencias
-import com.unir.tfg.gastroarcea.ui.theme.GastroCreamSurface
-import com.unir.tfg.gastroarcea.ui.theme.GastroNavyBrand
+import com.unir.tfg.gastroarcea.ui.theme.NavyPrimaryLight
 
 @Composable
 fun SelectorCaritas(
@@ -132,18 +131,13 @@ fun CaritaValoracionFeed(
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = GastroNavyBrand,
+        color = NavyPrimaryLight,
         shadowElevation = 2.dp
     ) {
-        val colorCarita = if (isSystemInDarkTheme()) {
-            GastroCreamSurface
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
         Icon(
             imageVector = valoracion.icono,
             contentDescription = valoracion.label,
-            tint = colorCarita,
+            tint = Color.White,
             modifier = Modifier
                 .padding(6.dp)
                 .size(26.dp)

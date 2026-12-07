@@ -21,12 +21,22 @@ fun BarraInferior(
     irAPantalla: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surface
     ) {
         NavigationBar(
             modifier = Modifier.fillMaxWidth(),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             windowInsets = WindowInsets(0)
         ) {
             // Home
@@ -43,39 +53,54 @@ fun BarraInferior(
                         contentDescription = BotonesBarraInferior.Home.titulo
                     )
                 },
-                label = { Text(BotonesBarraInferior.Home.titulo) }
+                label = { Text(BotonesBarraInferior.Home.titulo) },
+                colors = itemColors
             )
 
             // Busqueda
             NavigationBarItem(
                 selected = rutaActual == BotonesBarraInferior.Busqueda.ruta,
-                onClick = { irAPantalla(BotonesBarraInferior.Busqueda.ruta) },
+                onClick = {
+                    if (rutaActual != BotonesBarraInferior.Busqueda.ruta) {
+                        irAPantalla(BotonesBarraInferior.Busqueda.ruta)
+                    }
+                },
                 icon = {
                     Icon(
                         BotonesBarraInferior.Busqueda.icono,
                         contentDescription = BotonesBarraInferior.Busqueda.titulo
                     )
                 },
-                label = { Text(BotonesBarraInferior.Busqueda.titulo) }
+                label = { Text(BotonesBarraInferior.Busqueda.titulo) },
+                colors = itemColors
             )
 
             //Mapa
             NavigationBarItem(
                 selected = rutaActual == BotonesBarraInferior.Mapa.ruta,
-                onClick = { irAPantalla(BotonesBarraInferior.Mapa.ruta) },
+                onClick = {
+                    if (rutaActual != BotonesBarraInferior.Mapa.ruta) {
+                        irAPantalla(BotonesBarraInferior.Mapa.ruta)
+                    }
+                },
                 icon = {
                     Icon(
                         BotonesBarraInferior.Mapa.icono,
                         contentDescription = BotonesBarraInferior.Mapa.titulo
                     )
                 },
-                label = { Text(BotonesBarraInferior.Mapa.titulo) }
+                label = { Text(BotonesBarraInferior.Mapa.titulo) },
+                colors = itemColors
             )
 
             // Añadir experiencia
             NavigationBarItem(
                 selected = rutaActual == BotonesBarraInferior.AddExperiencia.ruta,
-                onClick = { irAPantalla((BotonesBarraInferior.AddExperiencia.ruta)) },
+                onClick = {
+                    if (rutaActual != BotonesBarraInferior.AddExperiencia.ruta) {
+                        irAPantalla(BotonesBarraInferior.AddExperiencia.ruta)
+                    }
+                },
                 icon = {
                     Surface(
                         shape = CircleShape, // o RoundedCornerShape(12.dp)
@@ -93,6 +118,9 @@ fun BarraInferior(
                 },
                 label = { Text(BotonesBarraInferior.AddExperiencia.titulo) },
                 colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.surface,
                     unselectedIconColor = MaterialTheme.colorScheme.primary,
                     unselectedTextColor = MaterialTheme.colorScheme.primary
                 )

@@ -16,25 +16,25 @@ import java.util.UUID
  * debajo de unos niveles maximos.
  */
 fun comprimirImagen(
-    context: Context,
-    uri: Uri,
-    maxDimension: Int = 1600,
-    calidadJpeg: Int = 80
+    pContext: Context,
+    pUri: Uri,
+    pMaxDimension: Int = 1600,
+    pCalidadJpeg: Int = 80
 ): ByteArray {
 
     //o file// o content//
-    val rawBytes: ByteArray = if (uri.scheme == "file") {
-        val path = uri.path ?: throw FileNotFoundException("Ruta inválida: $uri")
+    val rawBytes: ByteArray = if (pUri.scheme == "file") {
+        val path = pUri.path ?: throw FileNotFoundException("Ruta inválida: $pUri")
         File(path).readBytes()
     } else {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw FileNotFoundException("No se encuentra la imagen: $uri")
+        pContext.contentResolver.openInputStream(pUri)?.use { it.readBytes() }
+            ?: throw FileNotFoundException("No se encuentra la imagen: $pUri")
     }
 
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, options)
 
-    options.inSampleSize = calcularReduccion(options, maxDimension, maxDimension)
+    options.inSampleSize = calcularReduccion(options, pMaxDimension, pMaxDimension)
     options.inJustDecodeBounds = false
 
     val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, options)
@@ -42,7 +42,7 @@ fun comprimirImagen(
 
     return try {
         ByteArrayOutputStream().use { outputStream ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, calidadJpeg, outputStream)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, pCalidadJpeg, outputStream)
             outputStream.toByteArray()
         }
     } finally {
@@ -52,29 +52,33 @@ fun comprimirImagen(
 
 /**
  * Calcula el factor de reducción para cargar una imagen en memoria.
- * La imagen va dividiendo a la mitad hasta que sus dimensiones sean menores o iguales que las
+ * La imagen se va dividiendo a la mitad hasta que sus dimensiones sean menores o iguales que las
  * máximas que se pasan por parametro.
  */
 private fun calcularReduccion(
-    optionsBM: BitmapFactory.Options,
-    anchoMax: Int,
-    altoMax: Int
+    pOptionsBM: BitmapFactory.Options,
+    pAnchoMax: Int,
+    pAltoMax: Int
 ): Int {
-    val (altoImg: Int, anchoImg: Int) = optionsBM.outHeight to optionsBM.outWidth
+    val (altoImg: Int, anchoImg: Int) = pOptionsBM.outHeight to pOptionsBM.outWidth
     var reduccion = 1
-    if (altoImg > altoMax || anchoImg > anchoMax) {
+    if (altoImg > pAltoMax || anchoImg > pAnchoMax) {
         val mitadAlto = altoImg / 2
         val mitadAncho = anchoImg / 2
-        while (mitadAlto / reduccion >= altoMax && mitadAncho / reduccion >= anchoMax) {
+        while (mitadAlto / reduccion >= pAltoMax && mitadAncho / reduccion >= pAnchoMax) {
             reduccion *= 2
         }
     }
     return reduccion
 }
 
-suspend fun copiarACacheLocal(context: Context, uri: Uri): Uri = withContext(Dispatchers.IO) {
-    val archivoTemporal = File(context.cacheDir, "temp_exp_${UUID.randomUUID()}.jpg")
-    context.contentResolver.openInputStream(uri)?.use { input ->
+/**
+ * Las imagenes a subir al almacenamiento se copian a la cache local para evitar problemas de
+ * permisos a la hora de subirlas
+ */
+suspend fun copiarACacheLocal(pContext: Context, pUri: Uri): Uri = withContext(Dispatchers.IO) {
+    val archivoTemporal = File(pContext.cacheDir, "temp_exp_${UUID.randomUUID()}.jpg")
+    pContext.contentResolver.openInputStream(pUri)?.use { input ->
         archivoTemporal.outputStream().use { output ->
             input.copyTo(output)
         }

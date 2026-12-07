@@ -1,7 +1,6 @@
 package com.unir.tfg.gastroarcea.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,18 +13,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unir.tfg.gastroarcea.R
-import com.unir.tfg.gastroarcea.ui.theme.GastroCreamSurface
-import com.unir.tfg.gastroarcea.ui.theme.GastroNavyBrand
 
 @Composable
 fun CabLoginGastroArcea(modifier: Modifier = Modifier) {
-
-    val logoTextColor = if (isSystemInDarkTheme()) {
-        GastroCreamSurface
-    } else {
-        GastroNavyBrand
-    }
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth()
@@ -45,7 +35,7 @@ fun CabLoginGastroArcea(modifier: Modifier = Modifier) {
                 lineHeight = 40.sp,
                 letterSpacing = 0.5.sp
             ),
-            color = logoTextColor
+            color = MaterialTheme.colorScheme.primary
         )
 
         Text(

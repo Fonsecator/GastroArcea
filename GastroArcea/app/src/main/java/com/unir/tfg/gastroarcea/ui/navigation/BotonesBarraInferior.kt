@@ -20,7 +20,7 @@ sealed class BotonesBarraInferior (
 ) {
     object Home : BotonesBarraInferior(Screen.Feed.name, "Inicio", Icons.Default.Home)
     object Busqueda : BotonesBarraInferior("search_screen", "Buscar", Icons.Default.Search)
-    object Mapa : BotonesBarraInferior("map_screen", "Mapa", Icons.Default.Map)
+    object Mapa : BotonesBarraInferior(Screen.Mapa.name, "Mapa", Icons.Default.Map)
     object AddExperiencia : BotonesBarraInferior(Screen.AddExperiencia.name,"Añadir", Icons.Default.Add)
 
 }

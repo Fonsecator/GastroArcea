@@ -1,8 +1,6 @@
 package com.unir.tfg.gastroarcea.ui.components
 
 import android.net.Uri
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.unir.tfg.gastroarcea.data.ValoracionExperiencias
 import com.unir.tfg.gastroarcea.domain.ExperienciaConfig
-import com.unir.tfg.gastroarcea.ui.theme.GastroSurfaceBar
+
 
 @Composable
 fun SelectorFotografias (fotografiasSeleccionadas: List<Uri>,
@@ -55,9 +51,10 @@ fun SelectorFotografias (fotografiasSeleccionadas: List<Uri>,
             .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = GastroSurfaceBar
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
@@ -68,6 +65,7 @@ fun SelectorFotografias (fotografiasSeleccionadas: List<Uri>,
             Text(
                 text = "Fotografías (${fotografiasSeleccionadas.size}/$maxFotos)",
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             LazyRow(
@@ -82,7 +80,11 @@ fun SelectorFotografias (fotografiasSeleccionadas: List<Uri>,
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(0.dp),
                             enabled = enabled,
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
@@ -126,6 +128,7 @@ fun SelectorFotografias (fotografiasSeleccionadas: List<Uri>,
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Quitar foto",
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }

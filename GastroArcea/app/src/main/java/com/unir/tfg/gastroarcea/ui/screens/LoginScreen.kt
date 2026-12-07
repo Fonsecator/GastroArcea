@@ -15,11 +15,13 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +79,19 @@ fun LoginScreen(
         }
     }
 
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        cursorColor = MaterialTheme.colorScheme.primary
+    )
+
     //Formulario
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -106,7 +121,7 @@ fun LoginScreen(
                         lineHeight = 28.sp,
                         letterSpacing = 0.5.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -120,9 +135,11 @@ fun LoginScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Email,
-                            contentDescription = "Correo electrónico"
+                            contentDescription = "Correo electrónico",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
+                    colors = textFieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -138,7 +155,8 @@ fun LoginScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
-                            contentDescription = "Icono de contraseña"
+                            contentDescription = "Icono de contraseña",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
                     trailingIcon = {
@@ -148,9 +166,14 @@ fun LoginScreen(
                             if (contrasenaVisible) "Ocultar contraseña" else "Mostrar contraseña"
 
                         IconButton(onClick = { contrasenaVisible = !contrasenaVisible }) {
-                            Icon(imageVector = image, contentDescription = description)
+                            Icon(
+                                imageVector = image,
+                                contentDescription = description,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     },
+                    colors = textFieldColors,
                     visualTransformation = if (contrasenaVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
@@ -166,6 +189,10 @@ fun LoginScreen(
                         }
                     },
                     enabled = uiState !is LoginUiState.Loading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Entrar")
@@ -202,10 +229,18 @@ fun LoginScreen(
                 //Control de estados para la parte visual
                 when (val state = uiState) {
                     is LoginUiState.Idle -> {}
-                    is LoginUiState.Loading -> CircularProgressIndicator()
-                    is LoginUiState.Success -> Text("¡Conexión y Login OK!")
+                    is LoginUiState.Loading -> CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    is LoginUiState.Success -> Text(
+                        text = "¡Conexión y Login OK!",
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     is LoginUiState.Error -> {
-                        Text("Error: ${state.message}")
+                        Text(
+                            text = "Error: ${state.message}",
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }

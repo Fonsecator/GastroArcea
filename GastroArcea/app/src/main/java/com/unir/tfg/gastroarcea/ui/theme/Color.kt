@@ -1,23 +1,15 @@
 package com.unir.tfg.gastroarcea.ui.theme
 
 import androidx.compose.ui.graphics.Color
+val NavyPrimaryLight = Color(0xFF0F2849)
+val SlateSecondaryLight = Color(0xFF486E91)
+val CreamBackgroundLight = Color(0xFFFAF8F0)
+val PureWhiteSurface = Color(0xFFFFFFFF)
+val SoftVariantLight = Color(0xFFEBE8DE)
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
-
-val GastroBluePrimary = Color(0xFF1565C0)
-val GastroNavyBrand = Color(0xFF0D2B4E)
-val GastroTealTertiary = Color(0xFF00838F)
-val GastroCreamSurface = Color(0xFFFAF6EE)
-
-val GastroOnSurface = Color(0xFF1A1C1E)
-val GastroOnSurfaceVariant = Color(0xFF44474F)
-
-val GastroBlueContainer = Color(0xFFD6E4FF)
-
-val GastroSurfaceBar = Color(0xFFF0F4FA)
+val NavyPrimaryDark = Color(0xFFA8C7FA)
+val OnNavyPrimaryDark = Color(0xFF062E6F)
+val SlateSecondaryDark = Color(0xFF8AB4F8)
+val DarkBackground = Color(0xFF101318)
+val DarkSurfaceCard = Color(0xFF1B2028)
+val DarkSurfaceVariant = Color(0xFF262D38)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -30,7 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.unir.tfg.gastroarcea.R
-import com.unir.tfg.gastroarcea.ui.theme.GastroNavyBrand
+import com.unir.tfg.gastroarcea.ui.navigation.Screen
 
 @Composable
 fun CabFeedGastroArcea(
@@ -50,7 +51,7 @@ fun CabFeedGastroArcea(
     Column(modifier = Modifier.fillMaxWidth()) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.background
         ) {
             Row(
                 modifier = Modifier
@@ -84,25 +85,51 @@ fun CabFeedGastroArcea(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = MaterialTheme.colorScheme.onBackground // Negro
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                //Menu izquierdo
                 Box(Modifier) {
                     IconButton(onClick = { onMenuExpandidoChange(true) }) {
                         Icon(
                             imageVector = Icons.Filled.Menu,
-                            contentDescription = "Menú"
+                            contentDescription = "Menú",
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
                     DropdownMenu(
                         expanded = menuExpandido,
-                        onDismissRequest = { onMenuExpandidoChange(false) }
+                        onDismissRequest = { onMenuExpandidoChange(false) },
+                        containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Cerrar sesión") },
+                            text = {
+                                Text(
+                                    text = "Grupos",
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Group,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                onMenuExpandidoChange(false)
+                                irAPantalla(Screen.GestionGrupos.name)
+                            }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "Cerrar sesión",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
@@ -123,8 +150,7 @@ fun CabFeedGastroArcea(
         //Separar visualmente la cabecera del feed
         HorizontalDivider(
             thickness = 1.dp,
-            color = GastroNavyBrand,
-
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

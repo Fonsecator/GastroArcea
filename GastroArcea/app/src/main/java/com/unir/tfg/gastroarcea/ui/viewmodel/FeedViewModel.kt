@@ -2,12 +2,12 @@ package com.unir.tfg.gastroarcea.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.unir.tfg.gastroarcea.data.ExperienciaDO
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
 import com.unir.tfg.gastroarcea.domain.repository.AuthRepository
 import com.unir.tfg.gastroarcea.domain.repository.AuthRepositoryInterface
 import com.unir.tfg.gastroarcea.domain.repository.BbddRepository
 import com.unir.tfg.gastroarcea.domain.repository.BbddRepositoryInterface
+import com.unir.tfg.gastroarcea.domain.repository.ExperienciasRepository
 import com.unir.tfg.gastroarcea.domain.repository.StorageRepository
 import com.unir.tfg.gastroarcea.domain.repository.StorageRepositoryInterface
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +23,8 @@ sealed interface FeedUiState {
     object Loading : FeedUiState
     data class Success(
         val experiencias: List<ExperienciaFeedDO> = emptyList(),
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        val scrollToTop: Boolean = false
     ) : FeedUiState
 
     object LogoutSuccess : FeedUiState
@@ -31,16 +32,18 @@ sealed interface FeedUiState {
 }
 
 class FeedViewModel(
-    private val BbddRepository: BbddRepositoryInterface = BbddRepository(),
-    private val StorageRepository: StorageRepositoryInterface = StorageRepository(),
-    private val AuthRepository: AuthRepositoryInterface = AuthRepository()
+    private val authRepository: AuthRepositoryInterface = AuthRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<FeedUiState>(FeedUiState.Idle)
     val uiState: StateFlow<FeedUiState> = _uiState
 
     init {
-        cargarFeedExperiencias()
+        //cargarFeedExperiencias()
+        val expExistentes = ExperienciasRepository.experiencias.value
+        if (expExistentes.isNotEmpty()) {
+            _uiState.value = FeedUiState.Success(experiencias = expExistentes)
+        }
     }
 
     fun cargarFeedExperiencias(isRefresh: Boolean = false) {
@@ -53,27 +56,42 @@ class FeedViewModel(
             } else {
                 _uiState.value = FeedUiState.Loading
             }
+
             try {
-                withContext(Dispatchers.IO) {
-                    val lista = BbddRepository.obtenerExperiencias()
-                    _uiState.value = FeedUiState.Success(lista, false)
+                val lista = withContext(Dispatchers.IO) {
+                    ExperienciasRepository.recargarExperiencias()
                 }
+                _uiState.value = FeedUiState.Success(
+                    experiencias = lista,
+                    isRefreshing = false,
+                    scrollToTop = true
+                )
             } catch (e: Exception) {
                 _uiState.value = FeedUiState.Error(e.message ?: "Error al cargar las experiencias")
             }
         }
     }
 
+    fun onScrollToTopConsumido() {
+        val currentState = _uiState.value
+        if (currentState is FeedUiState.Success && currentState.scrollToTop) {
+            _uiState.value = currentState.copy(scrollToTop = false)
+        }
+    }
+
     fun onLogoutClick() {
         viewModelScope.launch {
             _uiState.value = FeedUiState.Loading
+
             try {
-                //Para separar el procesamiento de IO del de renderizado del MainActivity
-                withContext(Dispatchers.IO) {
-                    if (AuthRepository.logout())
-                        _uiState.value = FeedUiState.LogoutSuccess
-                    else _uiState.value =
-                        FeedUiState.Error("Error al cerrar sesión")
+                val logoutOk = withContext(Dispatchers.IO) {
+                    authRepository.logout()
+                }
+                if (logoutOk) {
+                    ExperienciasRepository.limpiarCache()
+                    _uiState.value = FeedUiState.LogoutSuccess
+                } else {
+                    _uiState.value = FeedUiState.Error("Error al cerrar sesión")
                 }
             } catch (e: Exception) {
                 _uiState.value = FeedUiState.Error(e.message ?: "Error al cerrar sesión")

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.SentimentVeryDissatisfied
 import androidx.compose.material.icons.filled.SentimentVerySatisfied
 import androidx.compose.ui.graphics.vector.ImageVector
 
+//Valores de las valoraciones de las experiencias
 enum class ValoracionExperiencias (val valor: Int, val label: String, val icono: ImageVector){
     MUYMALO(1, "Muy mala", Icons.Default.SentimentVeryDissatisfied),
     MALO(2, "Mala", Icons.Default.SentimentDissatisfied),

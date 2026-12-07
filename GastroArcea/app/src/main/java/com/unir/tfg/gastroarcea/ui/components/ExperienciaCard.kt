@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,8 +36,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
-import com.unir.tfg.gastroarcea.ui.theme.GastroCreamSurface
-import com.unir.tfg.gastroarcea.ui.theme.GastroNavyBrand
+import com.unir.tfg.gastroarcea.ui.theme.NavyPrimaryLight
 
 
 @Composable
@@ -46,6 +46,10 @@ fun ExperienciaCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         border = BorderStroke(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
@@ -94,7 +98,7 @@ fun ExperienciaCard(
                                     modifier = Modifier
                                         .size(if (isSelected) 7.dp else 5.dp)
                                         .background(
-                                            color = if (isSelected) GastroCreamSurface else GastroCreamSurface.copy(
+                                            color = if (isSelected) Color.White else Color.White.copy(
                                                 alpha = 0.5f
                                             ),
                                             shape = CircleShape
@@ -116,14 +120,14 @@ fun ExperienciaCard(
                             .align(Alignment.BottomStart)
                             .padding(12.dp)
                             .background(
-                                color = GastroNavyBrand,
+                                color = NavyPrimaryLight,
                                 shape = RoundedCornerShape(12.dp)
                             )
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = experiencia.lugar,
-                            color = GastroCreamSurface,
+                            color = Color.White,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             overflow = TextOverflow.Ellipsis
@@ -145,7 +149,8 @@ fun ExperienciaCard(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = "Ubicación",
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
                         text = if (experiencia.direccion.isNullOrBlank()) {
@@ -154,6 +159,7 @@ fun ExperienciaCard(
                             experiencia.direccion
                         },
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -181,6 +187,7 @@ fun ExperienciaCard(
                     Text(
                         text = texto_creador,
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )

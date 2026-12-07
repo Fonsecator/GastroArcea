@@ -15,51 +15,54 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.UUID
 
+/**
+ * Data source de almacenamiento: Supabase Storage.
+ */
 class StorageDS {
 
     /**
      * Sube al storage una imagen de experiencia y devuelve la URL
      * TODO: soportar multiples formatos no solo jpg
      */
-    private suspend fun uploadImagenExperiencia(appContext: Context, uri: Uri): ImagenSubida =
+    private suspend fun uploadImagenExperiencia(pAppContext: Context, pUri: Uri): ImagenSubida =
         withContext(Dispatchers.IO) {
 
-            val bytes = comprimirImagen(context = appContext, uri)
-            val fileName = "experiencia_${UUID.randomUUID()}.jpg"
+            val bytes = comprimirImagen(pContext = pAppContext, pUri)
+            val nombreFich = "experiencia_${UUID.randomUUID()}.jpg"
             val bucket = supabaseClient.storage.from("ExperienciasImgs")
-            bucket.upload(fileName, bytes) {
+            bucket.upload(nombreFich, bytes) {
                 upsert = false
             }
-            bucket.publicUrl(fileName)
+            bucket.publicUrl(nombreFich)
 
             //Datos de la imagen que se ha subido
             ImagenSubida(
-                fileName = fileName,
-                urlPublica = bucket.publicUrl(fileName)
+                fileName = nombreFich,
+                urlPublica = bucket.publicUrl(nombreFich)
             )
         }
 
     /**
      * Elimina las imagenes de storage.
      */
-    suspend fun eliminarImagenes(fileNames: List<String>) =
+    suspend fun eliminarImagenes(pNombreFicheros: List<String>) =
         withContext(Dispatchers.IO) {
-            if (fileNames.isEmpty()) return@withContext
+            if (pNombreFicheros.isEmpty()) return@withContext
             runCatching {
-                supabaseClient.storage.from("ExperienciasImgs").delete(fileNames)
+                supabaseClient.storage.from("ExperienciasImgs").delete(pNombreFicheros)
             }
         }
 
     suspend fun uploadImagenesExperiencia(
-        appContext: Context,
-        uris: List<Uri>
+        pAppContext: Context,
+        pUris: List<Uri>
     ): List<ImagenSubida> =
         withContext(Dispatchers.IO) {
             val imgsSubidas = mutableListOf<ImagenSubida>()
 
             try {
-                for (uri in uris) {
-                    val imgSubida = uploadImagenExperiencia(appContext, uri)
+                for (uri in pUris) {
+                    val imgSubida = uploadImagenExperiencia(pAppContext, uri)
                     imgsSubidas.add(imgSubida)
                 }
                 imgsSubidas
@@ -70,12 +73,12 @@ class StorageDS {
                 e.printStackTrace()
                 eliminarImagenes(imgsSubidas.map { it.fileName })
                 throw IOException(
-                    "Una de las imágenes seleccionadas no encuentra en el dispositivo",
+                    "Alguna de las imágenes seleccionadas no encuentra en el dispositivo",
                     e
                 )
             } catch (e: SecurityException) {
                 eliminarImagenes(imgsSubidas.map { it.fileName })
-                throw IOException("No se puede acceder a una de las imágenes seleccionadas.", e)
+                throw IOException("No se puede acceder a alguna de las imágenes seleccionadas.", e)
             } catch (e: RestException) {
                 eliminarImagenes(imgsSubidas.map { it.fileName })
                 throw IOException(
@@ -85,7 +88,7 @@ class StorageDS {
             } catch (e: HttpRequestException) {
                 eliminarImagenes(imgsSubidas.map { it.fileName })
                 throw IOException(
-                    "Error de conexión al subir una de las imagenes seleccionadas.",
+                    "Error de conexión al subir alguna de las imagenes seleccionadas.",
                     e
                 )
             } catch (e: OutOfMemoryError) {

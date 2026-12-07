@@ -87,4 +87,6 @@ dependencies {
     implementation(libs.supabase.auth)
     //Supabase Storage
     implementation(libs.supabase.storage)
+    //OpenStreetMap
+    implementation(libs.osmdroid.android)
 }

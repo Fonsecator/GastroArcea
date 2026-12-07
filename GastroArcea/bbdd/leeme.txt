@@ -1,0 +1,43 @@
+-- 1. Obtener definición de funciones y triggers en public
+SELECT pg_get_functiondef(p.oid) || ';' AS definicion
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+
+UNION ALL
+
+-- 2. Obtener definición de triggers
+SELECT pg_get_triggerdef(t.oid) || ';' AS definicion
+FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND NOT t.tgisinternal
+
+UNION ALL
+
+-- 3. Obtener políticas RLS activas
+SELECT format(
+  'CREATE POLICY %I ON %I.%I FOR %s TO %s USING (%s)%s;',
+  pol.polname,
+  n.nspname,
+  c.relname,
+  CASE pol.polcmd
+    WHEN 'r' THEN 'SELECT'
+    WHEN 'a' THEN 'INSERT'
+    WHEN 'w' THEN 'UPDATE'
+    WHEN 'd' THEN 'DELETE'
+    ELSE 'ALL'
+  END,
+  array_to_string(ARRAY(
+    SELECT rolname FROM pg_roles WHERE oid = ANY(pol.polroles)
+  ), ', '),
+  pg_get_expr(pol.polqual, pol.polrelid),
+  CASE WHEN pol.polwithcheck IS NOT NULL
+    THEN ' WITH CHECK (' || pg_get_expr(pol.polwithcheck, pol.polrelid) || ')'
+    ELSE ''
+  END
+) AS definicion
+FROM pg_policy pol
+JOIN pg_class c ON c.oid = pol.polrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public';

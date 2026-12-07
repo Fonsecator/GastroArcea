@@ -9,7 +9,9 @@ import io.github.jan.supabase.storage.Storage
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
 
-//Un objeto para toda la aplicación
+/**
+ * Inicializa Supabase: base de datos, autorización y storage.
+ */
 object ClientSupabase {
     public val supabaseClient = createSupabaseClient(
         supabaseUrl = BuildConfig.SUPABASE_URL,

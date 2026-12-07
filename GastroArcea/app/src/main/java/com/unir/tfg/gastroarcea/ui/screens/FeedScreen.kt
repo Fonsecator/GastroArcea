@@ -57,9 +57,27 @@ fun FeedScreen(
     val listExperienciasState = rememberLazyListState()
     val listExpeCoroutineScope = rememberCoroutineScope()
 
+    LaunchedEffect(Unit) {
+        if (uiState is FeedUiState.Idle) {
+            viewModel.cargarFeedExperiencias()
+        }
+    }
+
+    LaunchedEffect(uiState) {
+        val currentState = uiState
+        if (currentState is FeedUiState.Success &&
+            currentState.scrollToTop &&
+            currentState.experiencias.isNotEmpty()
+        ) {
+            listExperienciasState.animateScrollToItem(0)
+            viewModel.onScrollToTopConsumido()
+        }
+    }
+
     // Logout OK: notificamos para pasar al login
     LaunchedEffect(uiState) {
         if (uiState is FeedUiState.LogoutSuccess) {
+            viewModel.resetUiState()
             onLogoutSuccess()
         }
     }
@@ -67,10 +85,12 @@ fun FeedScreen(
     // Barra superior + barra de navegacion inferior  + feed de experiencias
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
 
         topBar = {
             Surface(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface
             ) {
                 CabFeedGastroArcea(
                     menuExpandido = menuExpandido,
@@ -103,9 +123,14 @@ fun FeedScreen(
         ) {
             when (val state = uiState) {
                 is FeedUiState.Idle -> {}
-                is FeedUiState.Loading -> CircularProgressIndicator()
+                is FeedUiState.Loading -> CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary
+                )
                 is FeedUiState.LogoutSuccess -> {
-                    Text("¡Logout OK!")
+                    Text(
+                        text = "¡Logout OK!",
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
 
                 is FeedUiState.Success -> {
@@ -146,7 +171,10 @@ fun FeedScreen(
                 }
 
                 is FeedUiState.Error -> {
-                    Text("Error: ${state.message}")
+                    Text(
+                        text = "Error: ${state.message}",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
 
@@ -164,5 +192,7 @@ fun FeedScreenPreview() {
         irAPantalla = { println("Ir a pantalla") },
         onLogoutSuccess = {
             println("Logout")
-        })
+        },
+        viewModel=viewModel(factory = FeedViewModelFactory())
+        )
 }

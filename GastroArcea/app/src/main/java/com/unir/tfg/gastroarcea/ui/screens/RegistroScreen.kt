@@ -15,12 +15,14 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,6 +87,19 @@ fun RegistroScreen(
         }
     }
 
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        disabledContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        cursorColor = MaterialTheme.colorScheme.primary
+    )
+
     //Formulario
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -114,7 +129,7 @@ fun RegistroScreen(
                         lineHeight = 28.sp,
                         letterSpacing = 0.5.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -125,6 +140,7 @@ fun RegistroScreen(
                     label = { Text("Nombre de usuario") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
+                    colors = textFieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -140,9 +156,11 @@ fun RegistroScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Email,
-                            contentDescription = "Correo electrónico"
+                            contentDescription = "Correo electrónico",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
+                    colors = textFieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -158,7 +176,8 @@ fun RegistroScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
-                            contentDescription = "Icono de contraseña"
+                            contentDescription = "Icono de contraseña",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
                     trailingIcon = {
@@ -168,9 +187,14 @@ fun RegistroScreen(
                             if (contrasenaVisible) "Ocultar contraseña" else "Mostrar contraseña"
 
                         IconButton(onClick = { contrasenaVisible = !contrasenaVisible }) {
-                            Icon(imageVector = image, contentDescription = description)
+                            Icon(
+                                imageVector = image,
+                                contentDescription = description,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     },
+                    colors = textFieldColors,
                     visualTransformation = if (contrasenaVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
@@ -187,7 +211,8 @@ fun RegistroScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
-                            contentDescription = "Icono de contraseña"
+                            contentDescription = "Icono de contraseña",
+                            tint = MaterialTheme.colorScheme.secondary
                         )
                     },
                     trailingIcon = {
@@ -197,9 +222,14 @@ fun RegistroScreen(
                             if (contrasenaVisible2) "Ocultar contraseña" else "Mostrar contraseña"
 
                         IconButton(onClick = { contrasenaVisible2 = !contrasenaVisible2 }) {
-                            Icon(imageVector = image, contentDescription = description)
+                            Icon(
+                                imageVector = image,
+                                contentDescription = description,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     },
+                    colors = textFieldColors,
                     visualTransformation = if (contrasenaVisible2) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
@@ -219,6 +249,10 @@ fun RegistroScreen(
                         }
                     },
                     enabled = uiState !is RegistroUiState.Loading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Registrar")
@@ -254,10 +288,18 @@ fun RegistroScreen(
 
                 when (val state = uiState) {
                     is RegistroUiState.Idle -> {}
-                    is RegistroUiState.Loading -> CircularProgressIndicator()
-                    is RegistroUiState.Success -> Text("¡Conexión y Registro OK!")
+                    is RegistroUiState.Loading -> CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    is RegistroUiState.Success -> Text(
+                        text = "¡Conexión y Registro OK!",
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     is RegistroUiState.Error -> {
-                        Text("Error: ${state.message}")
+                        Text(
+                            text = "Error: ${state.message}",
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
