@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unir.tfg.gastroarcea.data.ExperienciaDO
+import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
 import com.unir.tfg.gastroarcea.data.GrupoDO
 import com.unir.tfg.gastroarcea.data.ImagenSubida
 import com.unir.tfg.gastroarcea.data.SugerenciaUbicacionDO
@@ -16,6 +17,7 @@ import com.unir.tfg.gastroarcea.domain.repository.AuthRepository
 import com.unir.tfg.gastroarcea.domain.repository.AuthRepositoryInterface
 import com.unir.tfg.gastroarcea.domain.repository.BbddRepository
 import com.unir.tfg.gastroarcea.domain.repository.BbddRepositoryInterface
+import com.unir.tfg.gastroarcea.domain.repository.ExperienciasRepository
 import com.unir.tfg.gastroarcea.domain.repository.StorageRepository
 import com.unir.tfg.gastroarcea.domain.repository.StorageRepositoryInterface
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,10 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Estado del formulario
 data class AddExperienciaUiState(
@@ -47,7 +53,11 @@ data class AddExperienciaUiState(
     val buscandoUbicacion: Boolean = false,
     val descripcionExperiencia: String = "",
     val valoracionExperiencia: ValoracionExperiencias = ValoracionExperiencias.BUENO,
-    val fotografiasExperiencia: List<Uri> = emptyList(),
+
+    //Cambios por la edición y el detalle
+    //val fotografiasExperiencia: List<Uri> = emptyList(),
+    val fotografiasExperiencia: List<FotoItem> = emptyList(),
+    val mode: ExperienciaFormMode = ExperienciaFormMode.Crear,
 
     // Grupos para compartir la experiencia
     val gruposDisponibles: List<GrupoDO> = emptyList(),
@@ -56,6 +66,23 @@ data class AddExperienciaUiState(
 
     val isSaving: Boolean = false // Booleano simple para deshabilitar campos
 )
+
+/**
+ * Reutilizamos la pantalla de añadir experiencia para el detalle y la edición.
+ */
+sealed interface ExperienciaFormMode {
+    data object Crear : ExperienciaFormMode
+    data class Detalle(val experienciaId: Long, val esPropietario: Boolean) : ExperienciaFormMode
+    data class Editar(val experienciaId: Long) : ExperienciaFormMode
+}
+
+/**
+ * Al reutilizar ha que distinguir las fotos guardadas ya en storage de las locales.
+ */
+sealed interface FotoItem {
+    data class Remota(val id: Long, val url: String) : FotoItem
+    data class Local(val uri: Uri) : FotoItem
+}
 
 // Eventos de guardado: exito o error
 sealed interface AddExperienciaUiEvent {
@@ -66,13 +93,21 @@ sealed interface AddExperienciaUiEvent {
 /**
  * View Model para la gestión de experiencias: Almacena la expericia en BBDD,
  * la actualiza, elimina y gestiona el estado de la pantalla.
+ * pAppContext
+ * experienciaId: se se ha seleccionado una experiencia en el feed para detalle o editar.
+ * BbddRepository
+ * StorageRepository
+ * AuthRepository
  */
 class AddExperienciaViewModel(
     private val appContext: Context,
-    private val BbddRepository: BbddRepositoryInterface = BbddRepository(),
-    private val StorageRepository: StorageRepositoryInterface = StorageRepository(),
-    private val AuthRepository: AuthRepositoryInterface = AuthRepository()
+    private val experienciaId: Long? = null,
+    private val bbddRepository: BbddRepositoryInterface = BbddRepository(),
+    private val storageRepository: StorageRepositoryInterface = StorageRepository(),
+    private val authRepository: AuthRepositoryInterface = AuthRepository()
 ) : ViewModel() {
+
+    private var usuarioActualId: String? = null
 
     // Control del estado de pantalla
     private val _uiState = MutableStateFlow(AddExperienciaUiState())
@@ -82,21 +117,40 @@ class AddExperienciaViewModel(
     private val _uiEvent = Channel<AddExperienciaUiEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
 
+    //Autocompletado
     private var busquedaUbicacionJob: Job? = null
 
-    init {
-        cargarGruposUsuario()
-    }
+    //Fotos almacenadas en storage
+    private var fotosRemotasOriginales: List<FotoItem.Remota> = emptyList()
 
-    private fun cargarGruposUsuario() {
+    //Grupos con los que compartir la experiencia + datos de la experiencia si existe
+    init {
         viewModelScope.launch {
             _uiState.update { it.copy(cargandoGrupos = true) }
-            BbddRepository.obtenerMisGrupos()
+
+            usuarioActualId = withContext(Dispatchers.IO) {
+                authRepository.getCurrentUser()
+            }
+
+            val expExistente = experienciaId?.let { id ->
+                ExperienciasRepository.experiencias.value.find { it.id == id }
+            }
+
+            if (expExistente != null) {
+                precargarExperiencia(expExistente)
+            }
+
+            bbddRepository.obtenerMisGrupos()
                 .onSuccess { grupos ->
+                    val seleccionados = if (expExistente != null) {
+                        grupos.filter { it.id in expExistente.gruposIds }
+                    } else {
+                        grupos
+                    }
                     _uiState.update {
                         it.copy(
                             gruposDisponibles = grupos,
-                            gruposSeleccionados = grupos, // Todos seleccionados por defecto
+                            gruposSeleccionados = seleccionados,
                             cargandoGrupos = false
                         )
                     }
@@ -104,6 +158,68 @@ class AddExperienciaViewModel(
                 .onFailure {
                     _uiState.update { it.copy(cargandoGrupos = false) }
                 }
+        }
+    }
+
+    /**
+     * Se cargan los datos de la experiencia selecionada en el feed.
+     */
+    private fun precargarExperiencia(exp: ExperienciaFeedDO) {
+        val usuarioActualId = usuarioActualId
+        val esPropietario = !usuarioActualId.isNullOrBlank() && exp.creador == usuarioActualId
+
+        val fotosRemotas = exp.imagenes.mapNotNull { img ->
+            img.id?.let { idValido ->
+                FotoItem.Remota(id = idValido, url = img.url)
+            }
+        }
+        fotosRemotasOriginales = fotosRemotas
+
+        val valoracionEnum = ValoracionExperiencias.entries.find { it.valor == exp.valoracion }
+            ?: ValoracionExperiencias.BUENO
+
+        _uiState.update {
+            it.copy(
+                mode = ExperienciaFormMode.Detalle(
+                    experienciaId = exp.id,
+                    esPropietario = esPropietario
+                ),
+                nombreExperiencia = exp.lugar,
+                fechaExperiencia = formatearFechaParaUi(exp.fecha),
+                ubicacionExperiencia = exp.direccion,
+                latitudExperiencia = exp.latitud?: 0.0,
+                longitudExperiencia = exp.longitud?: 0.0,
+                descripcionExperiencia = exp.descripcion,
+                valoracionExperiencia = valoracionEnum,
+                fotografiasExperiencia = fotosRemotas
+            )
+        }
+    }
+
+    fun onActivarEdicion() {
+        val modoActual = _uiState.value.mode
+        if (modoActual is ExperienciaFormMode.Detalle && modoActual.esPropietario) {
+            _uiState.update {
+                it.copy(mode = ExperienciaFormMode.Editar(modoActual.experienciaId))
+            }
+        }
+    }
+
+    fun onCancelarEdicion() {
+        val modoActual = _uiState.value.mode
+        if (modoActual is ExperienciaFormMode.Editar) {
+            val expOriginal = ExperienciasRepository.experiencias.value
+                .find { it.id == modoActual.experienciaId }
+            if (expOriginal != null) {
+                viewModelScope.launch {
+                    precargarExperiencia(expOriginal)
+                    _uiState.update { estado ->
+                        estado.copy(
+                            gruposSeleccionados = estado.gruposDisponibles.filter { it.id in expOriginal.gruposIds }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -136,42 +252,78 @@ class AddExperienciaViewModel(
 
     /**
      * Almacena una nueva experiencia en la BBDD junto con sus imágenes y grupos asociados.
+     * Para añadir o editar
      */
     fun onGuardarExperiencia() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
-            var imagenesSubidas: List<ImagenSubida> = emptyList()
+            var nuevasImagenesSubidas: List<ImagenSubida> = emptyList()
 
             try {
                 withContext(Dispatchers.IO) {
-                    // Subir las imagenes a Supabase Storage y obtener las URLs
-                    imagenesSubidas = StorageRepository.uploadImagenesExperiencia(
-                        appContext,
-                        _uiState.value.fotografiasExperiencia
-                    )
+                    val estado = _uiState.value
 
-                    val idsGruposSeleccionados = _uiState.value.gruposSeleccionados
+                    val urisNuevas = estado.fotografiasExperiencia
+                        .filterIsInstance<FotoItem.Local>()
+                        .map { it.uri }
+
+                    if (urisNuevas.isNotEmpty()) {
+                        nuevasImagenesSubidas = storageRepository.uploadImagenesExperiencia(
+                            appContext,
+                            urisNuevas
+                        )
+                    }
+
+                    val idsGruposSeleccionados = estado.gruposSeleccionados
                         .map { it.id }
                         .filter { it != 0L }
 
-                    // Grabar la experiencia y sus vínculos con grupos
-                    BbddRepository.guardarExperiencia(
-                        pExperiencia = toDO(AuthRepository.getCurrentUser()),
-                        urlsImagenes = imagenesSubidas.map { it.urlPublica },
-                        gruposIds = idsGruposSeleccionados
-                    )
+                    when (val modo = estado.mode) {
+                        is ExperienciaFormMode.Crear -> {
+                            bbddRepository.guardarExperiencia(
+                                pExperiencia = toDO(usuarioActualId),
+                                urlsImagenes = nuevasImagenesSubidas.map { it.urlPublica },
+                                gruposIds = idsGruposSeleccionados
+                            )
+                        }
+
+                        is ExperienciaFormMode.Editar -> {
+                            val fotosRemotasConservadas = estado.fotografiasExperiencia
+                                .filterIsInstance<FotoItem.Remota>()
+
+                            val fotosRemotasEliminadas = fotosRemotasOriginales
+                                .filterNot { orig -> fotosRemotasConservadas.any { it.id == orig.id } }
+
+                            bbddRepository.actualizarExperiencia(
+                                experienciaId = modo.experienciaId,
+                                pExperiencia = toDO(usuarioActualId),
+                                urlsImagenesNuevas = nuevasImagenesSubidas.map { it.urlPublica },
+                                idsImagenesEliminadas = fotosRemotasEliminadas.map { it.id },
+                                gruposIds = idsGruposSeleccionados
+                            )
+
+                            if (fotosRemotasEliminadas.isNotEmpty()) {
+                                val nombresFichero = fotosRemotasEliminadas.map {
+                                    it.url.substringAfterLast("/")
+                                }
+                                runCatching { storageRepository.eliminarImagenes(nombresFichero) }
+                            }
+                        }
+
+                        is ExperienciaFormMode.Detalle -> Unit
+                    }
+
+                    ExperienciasRepository.recargarExperiencias()
                 }
 
                 _uiEvent.send(AddExperienciaUiEvent.Success)
             } catch (e1: Exception) {
-                // Si se han subido imagenes, se borran del storage
-                if (imagenesSubidas.isNotEmpty()) {
-                    StorageRepository.eliminarImagenes(imagenesSubidas.map { it.fileName })
+                if (nuevasImagenesSubidas.isNotEmpty()) {
+                    storageRepository.eliminarImagenes(nuevasImagenesSubidas.map { it.fileName })
                 }
-
                 _uiEvent.send(
                     AddExperienciaUiEvent.Error(
-                        e1.message ?: "Error al subir la experiencia"
+                        e1.message ?: "Error al guardar la experiencia"
                     )
                 )
             } catch (t: Throwable) {
@@ -187,11 +339,12 @@ class AddExperienciaViewModel(
      */
     fun onFotografiasSeleccionadas(uris: List<Uri>) {
         viewModelScope.launch {
-            val urisLocales = uris.mapNotNull { uri ->
+            val fotosLocales = uris.mapNotNull { uri ->
                 runCatching { copiarACacheLocal(appContext, uri) }.getOrNull()
-            }
+            }.map { FotoItem.Local(it) }
+
             _uiState.update { estadoExp ->
-                val fotosActualizadas = (estadoExp.fotografiasExperiencia + urisLocales).distinct()
+                val fotosActualizadas = (estadoExp.fotografiasExperiencia + fotosLocales).distinct()
                 estadoExp.copy(fotografiasExperiencia = fotosActualizadas)
             }
         }
@@ -200,10 +353,9 @@ class AddExperienciaViewModel(
     /**
      * Elimina una fotografia de la selección.
      */
-    fun onEliminarFoto(uri: Uri) {
+    fun onEliminarFoto(foto: FotoItem) {
         _uiState.update { estadoExp ->
-            val fotosActualizadas =
-                estadoExp.fotografiasExperiencia.filterNot { fotoUri -> fotoUri == uri }
+            val fotosActualizadas = estadoExp.fotografiasExperiencia.filterNot { it == foto }
             estadoExp.copy(fotografiasExperiencia = fotosActualizadas)
         }
     }
@@ -237,23 +389,40 @@ class AddExperienciaViewModel(
         }
 
         busquedaUbicacionJob = viewModelScope.launch {
-            delay(400L)
+            delay(400.milliseconds)
             _uiState.update { it.copy(buscandoUbicacion = true) }
-            val coordsUsuario = UbicacionUsuario.obtenerUbicacion(appContext)
-            val resultados = if (coordsUsuario != null) {
-                ClientPhoton.buscarDirecciones(
-                    pQuery = ubicacion,
-                    pLatBase = coordsUsuario.first,
-                    pLonBase = coordsUsuario.second
-                )
-            } else {
-                ClientPhoton.buscarDirecciones(pQuery = ubicacion)
-            }
-            _uiState.update {
-                it.copy(
-                    sugerenciasUbicacion = resultados,
-                    buscandoUbicacion = false
-                )
+
+            try {
+                val coordsUsuario = withTimeoutOrNull(2.seconds) {
+                    UbicacionUsuario.obtenerUbicacion(appContext)
+                }
+
+                val resultados = withContext(Dispatchers.IO) {
+                    if (coordsUsuario != null) {
+                        ClientPhoton.buscarDirecciones(
+                            pQuery = ubicacion,
+                            pLatBase = coordsUsuario.first,
+                            pLonBase = coordsUsuario.second
+                        )
+                    } else {
+                        ClientPhoton.buscarDirecciones(pQuery = ubicacion)
+                    }
+                }
+
+                _uiState.update {
+                    it.copy(sugerenciasUbicacion = resultados)
+                }
+            } catch (e: CancellationException) {
+                throw e // Si el usuario siguió escribiendo, dejamos que el nuevo Job tome el relevo
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _uiState.update {
+                    it.copy(sugerenciasUbicacion = emptyList())
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(buscandoUbicacion = false)
+                }
             }
         }
     }
@@ -289,6 +458,16 @@ class AddExperienciaViewModel(
     fun parsearFechaSupabase(fechaUi: String): String {
         val date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(fechaUi) ?: Date()
         return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(date)
+    }
+
+    private fun formatearFechaParaUi(fechaSupabase: String): String {
+        return try {
+            val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                .parse(fechaSupabase.take(10)) ?: Date()
+            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(date)
+        } catch (_: Exception) {
+            fechaSupabase
+        }
     }
 
     /**

@@ -5,8 +5,10 @@ enum class Screen {
     Registro,
     Feed,
     AddExperiencia,
+    DetalleExperiencia,
     GestionGrupos,
     UnirseGrupo,
     CrearGrupo,
-    Mapa
+    Mapa,
+    Filtrar
 }

@@ -22,7 +22,7 @@ import com.unir.tfg.gastroarcea.ui.theme.NavyPrimaryLight
 
 @Composable
 fun SelectorCaritas(
-    valorSeleccionado: ValoracionExperiencias,
+    valorSeleccionado: ValoracionExperiencias?,
     onValoracionSelected: (ValoracionExperiencias) -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier

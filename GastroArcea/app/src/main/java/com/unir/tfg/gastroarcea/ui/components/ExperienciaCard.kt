@@ -42,9 +42,11 @@ import com.unir.tfg.gastroarcea.ui.theme.NavyPrimaryLight
 @Composable
 fun ExperienciaCard(
     experiencia: ExperienciaFeedDO,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,

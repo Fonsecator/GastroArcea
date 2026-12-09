@@ -6,14 +6,17 @@ import androidx.lifecycle.ViewModelProvider
 import kotlin.jvm.java
 
 /*
-* Para que Android instancie y destruya los ViewModel.
-* En principio si no tiene parametros no es necesario.
+*  ViewModelFactory para el AddExperienciaViewModel
+*
 *  */
-class AddExperienciaViewModelFactory (private val appContext: Context) : ViewModelProvider.Factory {
+class AddExperienciaViewModelFactory(
+    private val appContext: Context,
+    private val experienciaId: Long? = null
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(AddExperienciaViewModel::class.java)) {
-            return AddExperienciaViewModel(appContext) as T
+            return AddExperienciaViewModel(appContext, experienciaId) as T
         }
         throw IllegalArgumentException("modelClass desconocido: ${modelClass.name}")
     }

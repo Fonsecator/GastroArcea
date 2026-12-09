@@ -13,16 +13,4 @@ class MapaViewModel : ViewModel() {
 
     val experiencias: StateFlow<List<ExperienciaFeedDO>> = ExperienciasRepository.experiencias
 
-    init {
-        if (experiencias.value.isEmpty()) {
-            viewModelScope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        ExperienciasRepository.recargarExperiencias()
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
 }

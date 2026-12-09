@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -15,6 +16,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.unir.tfg.gastroarcea.data.GrupoDO
+import com.unir.tfg.gastroarcea.domain.repository.BbddRepository
+import com.unir.tfg.gastroarcea.domain.repository.ExperienciasRepository
+import com.unir.tfg.gastroarcea.ui.components.FiltroExperienciasMenu
 import com.unir.tfg.gastroarcea.ui.screens.AddExperienciaScreen
 import com.unir.tfg.gastroarcea.ui.screens.CrearGrupoScreen
 import com.unir.tfg.gastroarcea.ui.screens.FeedScreen
@@ -25,6 +30,10 @@ import com.unir.tfg.gastroarcea.ui.screens.RegistroScreen
 import com.unir.tfg.gastroarcea.ui.screens.UnirseGrupoScreen
 import com.unir.tfg.gastroarcea.ui.viewmodel.FeedViewModel
 import com.unir.tfg.gastroarcea.ui.viewmodel.FeedViewModelFactory
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 
 @Composable
 fun GArceaNav(
@@ -33,22 +42,44 @@ fun GArceaNav(
 ) {
 
     /**
+     * Para el filtro.
+     * TODO: se puede sacar de la Nav?
+     */
+    val scope = rememberCoroutineScope()
+    var mostrarMenuFiltro by remember { mutableStateOf(false) }
+    var gruposUsuario by remember { mutableStateOf<List<GrupoDO>>(emptyList()) }
+    val filtroActivo by ExperienciasRepository.filtro.collectAsStateWithLifecycle()
+    LaunchedEffect(mostrarMenuFiltro) {
+        if (mostrarMenuFiltro && gruposUsuario.isEmpty()) {
+            gruposUsuario = BbddRepository().obtenerMisGrupos()
+                .getOrDefault(emptyList())
+        }
+    }
+
+    /**
      * Si vamos a añadir una experiencia, la pantalla se aplica sobre la que estamos. Si se
      * cancela se puede volver al mapa o al feed.
      * Si no vamos a añadir una experiencia vamos al mapa o al feed manejando la pila de pantallas
+     * Filtrar: muestra el menu de filtrado.
      */
     val navegarDesdeBarraInferior: (String) -> Unit = { rutaDestino ->
-        if (rutaDestino == Screen.AddExperiencia.name) {
-            navegacion.navigate(rutaDestino) {
-                launchSingleTop = true
-            }
-        } else {
-            navegacion.navigate(rutaDestino) {
-                popUpTo(Screen.Feed.name) {
-                    saveState = true
+        when (rutaDestino) {
+            Screen.AddExperiencia.name -> {
+                navegacion.navigate(rutaDestino) {
+                    launchSingleTop = true
                 }
-                launchSingleTop = true
-                restoreState = true
+            }
+            Screen.Filtrar.name -> {
+                mostrarMenuFiltro = true
+            }
+            else -> {
+                navegacion.navigate(rutaDestino) {
+                    popUpTo(Screen.Feed.name) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
             }
         }
     }
@@ -110,6 +141,33 @@ fun GArceaNav(
                 )
             }
 
+            //Detalle/Editar
+            composable(
+                route = "${Screen.DetalleExperiencia.name}/{experienciaId}",
+                arguments = listOf(
+                    navArgument("experienciaId") { type = NavType.LongType }
+                )
+            ) { backStackEntry ->
+                val expId = backStackEntry.arguments?.getLong("experienciaId")
+
+                AddExperienciaScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    experienciaId = expId,
+                    onAddExperienciaSuccess = {
+                        navegacion.navigate(Screen.Feed.name) {
+                            popUpTo(Screen.Feed.name) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                        navegacion.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("recargar_feed", true)
+                    },
+                    onCancelExperiencia = {
+                        navegacion.popBackStack()
+                    }
+                )
+            }
+
             /**
              * Recargar el feed al añadir una experiencia
              * Con logout salimos al login y destruimos la pantalla del feed
@@ -138,6 +196,8 @@ fun GArceaNav(
                         navegacion.navigate(Screen.Login.name) {
                             popUpTo(Screen.Feed.name) { inclusive = true }
                         }
+                        //TODO: fuera de aqui??
+                        ExperienciasRepository.limpiarCache()
                     },
                     viewModel = feedViewModel
                 )
@@ -205,6 +265,23 @@ fun GArceaNav(
                     }
                 )
             }
+        }
+        if (mostrarMenuFiltro) {
+            FiltroExperienciasMenu(
+                filtroActual = filtroActivo,
+                gruposDisponibles = gruposUsuario,
+                onAplicarFiltro = { nuevoFiltro ->
+                    scope.launch {
+                        ExperienciasRepository.aplicarFiltro(nuevoFiltro)
+                    }
+                },
+                onBorrarFiltros = {
+                    scope.launch {
+                        ExperienciasRepository.limpiarFiltro()
+                    }
+                },
+                onDismiss = { mostrarMenuFiltro = false }
+            )
         }
     }
 }

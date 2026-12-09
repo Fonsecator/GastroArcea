@@ -1,5 +1,6 @@
 package com.unir.tfg.gastroarcea.ui.components
 
+import android.R.attr.label
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,9 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unir.tfg.gastroarcea.domain.repository.ExperienciasRepository
 import com.unir.tfg.gastroarcea.ui.navigation.BotonesBarraInferior
 
 /**
@@ -28,6 +32,8 @@ fun BarraInferior(
         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
+
+    val filtro by ExperienciasRepository.filtro.collectAsStateWithLifecycle()
 
     Surface(
         modifier = modifier,
@@ -66,10 +72,25 @@ fun BarraInferior(
                     }
                 },
                 icon = {
-                    Icon(
-                        BotonesBarraInferior.Busqueda.icono,
-                        contentDescription = BotonesBarraInferior.Busqueda.titulo
-                    )
+                    if (filtro.filtroActivado) {
+                        BadgedBox(
+                            badge = {
+                                Badge {
+                                    Text(text = filtro.numFiltrosActivos.toString())
+                                }
+                            }
+                        ) {
+                            Icon(
+                                BotonesBarraInferior.Busqueda.icono,
+                                contentDescription = BotonesBarraInferior.Busqueda.titulo
+                            )
+                        }
+                    } else {
+                        Icon(
+                            BotonesBarraInferior.Busqueda.icono,
+                            contentDescription = BotonesBarraInferior.Busqueda.titulo
+                        )
+                    }
                 },
                 label = { Text(BotonesBarraInferior.Busqueda.titulo) },
                 colors = itemColors

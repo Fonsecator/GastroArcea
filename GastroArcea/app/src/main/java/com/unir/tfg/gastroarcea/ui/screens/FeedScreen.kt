@@ -1,8 +1,5 @@
 package com.unir.tfg.gastroarcea.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,10 +32,10 @@ import com.unir.tfg.gastroarcea.ui.components.BarraInferior
 import com.unir.tfg.gastroarcea.ui.components.CabFeedGastroArcea
 import com.unir.tfg.gastroarcea.ui.components.ExperienciaCard
 import com.unir.tfg.gastroarcea.ui.navigation.BotonesBarraInferior
+import com.unir.tfg.gastroarcea.ui.navigation.Screen
 import com.unir.tfg.gastroarcea.ui.viewmodel.FeedUiState
 import com.unir.tfg.gastroarcea.ui.viewmodel.FeedViewModel
 import com.unir.tfg.gastroarcea.ui.viewmodel.FeedViewModelFactory
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -126,6 +123,7 @@ fun FeedScreen(
                 is FeedUiState.Loading -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary
                 )
+
                 is FeedUiState.LogoutSuccess -> {
                     Text(
                         text = "¡Logout OK!",
@@ -163,7 +161,11 @@ fun FeedScreen(
                                     items = state.experiencias,
                                     key = { experiencia -> experiencia.id }
                                 ) { experiencia ->
-                                    ExperienciaCard(experiencia)
+                                    ExperienciaCard(
+                                        experiencia,
+                                        onClick = {
+                                            irAPantalla("${Screen.DetalleExperiencia.name}/${experiencia.id}")
+                                        })
                                 }
                             }
                         }
@@ -193,6 +195,6 @@ fun FeedScreenPreview() {
         onLogoutSuccess = {
             println("Logout")
         },
-        viewModel=viewModel(factory = FeedViewModelFactory())
-        )
+        viewModel = viewModel(factory = FeedViewModelFactory())
+    )
 }

@@ -40,9 +40,17 @@ class FeedViewModel(
 
     init {
         //cargarFeedExperiencias()
-        val expExistentes = ExperienciasRepository.experiencias.value
-        if (expExistentes.isNotEmpty()) {
-            _uiState.value = FeedUiState.Success(experiencias = expExistentes)
+        //val expExistentes = ExperienciasRepository.experiencias.value
+        //if (expExistentes.isNotEmpty()) {
+        //    _uiState.value = FeedUiState.Success(experiencias = expExistentes)
+        //}
+
+        viewModelScope.launch {
+            ExperienciasRepository.experiencias.collect { expExistentes ->
+                if (expExistentes.isNotEmpty() || _uiState.value !is FeedUiState.Idle) {
+                    _uiState.value = FeedUiState.Success(experiencias = expExistentes)
+                }
+            }
         }
     }
 

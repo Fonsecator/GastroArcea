@@ -1,13 +1,18 @@
 package com.unir.tfg.gastroarcea.data.ds
 
+import android.R.attr.order
+import android.service.autofill.Validators.or
 import com.unir.tfg.gastroarcea.data.ExperienciaDO
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
 import com.unir.tfg.gastroarcea.data.ExperienciaGrupoDO
 import com.unir.tfg.gastroarcea.data.ExperienciaResultDO
+import com.unir.tfg.gastroarcea.data.FiltroExperienciasDO
 import com.unir.tfg.gastroarcea.data.GrupoDO
 import com.unir.tfg.gastroarcea.data.ImagenExperienciaDO
 import com.unir.tfg.gastroarcea.data.MiembroGrupoDO
 import com.unir.tfg.gastroarcea.data.ds.ClientSupabase.supabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
@@ -29,6 +34,34 @@ class BbddDS {
             .select(
                 columns = Columns.raw("*, imagenesExperiencia(*)")
             ) {
+                order("created_at", Order.DESCENDING)
+            }
+            .decodeList<ExperienciaFeedDO>()
+    }
+
+    /**
+     * Devuelve la lista de experiencias del usuario actual segun el filtro aplicado.
+     */
+    suspend fun obtenerExperiencias(filtro: FiltroExperienciasDO): List<ExperienciaFeedDO> {
+        return supabaseClient.postgrest["gastroarcea_v_experiencias_feed"]
+            .select(
+                columns = Columns.raw("*, imagenesExperiencia(*)")
+            ) {
+                filter {
+                    if (filtro.nombreRestaurante.isNotBlank()) {
+                        ilike("lugar", "%${filtro.nombreRestaurante.trim()}%")
+                    }
+                    if (filtro.usuarioCreador.isNotBlank()) {
+                        val termino = "%${filtro.usuarioCreador.trim().removePrefix("@")}%"
+                        ilike("creador_nombre", termino)
+                    }
+                    filtro.valoracion?.let { valSeleccionada ->
+                        eq("valoracion", valSeleccionada.valor)
+                    }
+                    filtro.grupoId?.let { idGrupo ->
+                        contains("grupos_ids", listOf(idGrupo))
+                    }
+                }
                 order("created_at", Order.DESCENDING)
             }
             .decodeList<ExperienciaFeedDO>()
@@ -79,6 +112,126 @@ class BbddDS {
                 supabaseClient.postgrest["experiencias"].delete {
                     filter {
                         eq("id", newExperiencia.id)
+                    }
+                }
+            }
+            throw e
+        }
+    }
+
+    /**
+     * Actualiza una experiencia existente en la BBDD.
+     */
+    suspend fun actualizarExperiencia(
+        experienciaId: Long,
+        pExperiencia: ExperienciaDO,
+        urlsImagenesNuevas: List<String> = emptyList(),
+        idsImagenesEliminadas: List<Long> = emptyList(),
+        gruposIds: List<Long> = emptyList()
+    ) {
+        val experienciaOriginal = supabaseClient.postgrest["experiencias"]
+            .select { filter { eq("id", experienciaId) } }
+            .decodeSingle<ExperienciaDO>()
+
+        val imagenesOriginales = if (idsImagenesEliminadas.isNotEmpty()) {
+            supabaseClient.postgrest["imagenesExperiencia"]
+                .select { filter { isIn("id", idsImagenesEliminadas) } }
+                .decodeList<ImagenExperienciaDO>()
+        } else emptyList()
+
+        val gruposOriginales = supabaseClient.postgrest["experienciaGrupo"]
+            .select { filter { eq("experiencia_id", experienciaId) } }
+            .decodeList<ExperienciaGrupoDO>()
+
+        var experienciaActualizada = false
+        var imagenesNuevasInsertadas = false
+        var imagenesAntiguasBorradas = false
+        var gruposBorrados = false
+
+        try {
+            supabaseClient.postgrest["experiencias"].update(
+                {
+                    set("lugar", pExperiencia.lugar)
+                    set("direccion", pExperiencia.direccion)
+                    set("valoracion", pExperiencia.valoracion)
+                    set("descripcion", pExperiencia.descripcion)
+                    set("fecha", pExperiencia.fecha)
+                    set("latitud", pExperiencia.latitud)
+                    set("longitud", pExperiencia.longitud)
+                }
+            ) {
+                filter { eq("id", experienciaId) }
+            }
+            experienciaActualizada = true
+
+            if (urlsImagenesNuevas.isNotEmpty()) {
+                val nuevasImagenesDO = urlsImagenesNuevas.map { url ->
+                    ImagenExperienciaDO(
+                        url = url,
+                        idExperiencia = experienciaId
+                    )
+                }
+                supabaseClient.postgrest["imagenesExperiencia"].insert(nuevasImagenesDO)
+                imagenesNuevasInsertadas = true
+            }
+
+            if (idsImagenesEliminadas.isNotEmpty()) {
+                supabaseClient.postgrest["imagenesExperiencia"].delete {
+                    filter { isIn("id", idsImagenesEliminadas) }
+                }
+                imagenesAntiguasBorradas = true
+            }
+
+            supabaseClient.postgrest["experienciaGrupo"].delete {
+                filter { eq("experiencia_id", experienciaId) }
+            }
+            gruposBorrados = true
+
+            if (gruposIds.isNotEmpty()) {
+                val gruposDO = gruposIds.distinct().map { grupoId ->
+                    ExperienciaGrupoDO(
+                        experienciaId = experienciaId,
+                        grupoId = grupoId
+                    )
+                }
+                supabaseClient.postgrest["experienciaGrupo"].insert(gruposDO)
+            }
+
+        } catch (e: Exception) {
+            // Rollback manual
+            runCatching {
+                if (gruposBorrados) {
+                    supabaseClient.postgrest["experienciaGrupo"].delete {
+                        filter { eq("experiencia_id", experienciaId) }
+                    }
+                    if (gruposOriginales.isNotEmpty()) {
+                        supabaseClient.postgrest["experienciaGrupo"].insert(gruposOriginales)
+                    }
+                }
+                if (imagenesAntiguasBorradas && imagenesOriginales.isNotEmpty()) {
+                    supabaseClient.postgrest["imagenesExperiencia"].insert(imagenesOriginales)
+                }
+                if (imagenesNuevasInsertadas && urlsImagenesNuevas.isNotEmpty()) {
+                    supabaseClient.postgrest["imagenesExperiencia"].delete {
+                        filter {
+                            eq("id_experiencia", experienciaId)
+                            isIn("url", urlsImagenesNuevas)
+                        }
+                    }
+                }
+                if (experienciaActualizada) {
+                    supabaseClient.postgrest["experiencias"].update(
+                        {
+                            set("lugar", experienciaOriginal.lugar)
+                            set("direccion", experienciaOriginal.direccion)
+                            set("valoracion", experienciaOriginal.valoracion)
+                            set("descripcion", experienciaOriginal.descripcion)
+                            set("fecha", experienciaOriginal.fecha)
+                            set("latitud", experienciaOriginal.latitud)
+                            set("longitud", experienciaOriginal.longitud)
+                        }
+                    ) {
+                        filter { eq("id", experienciaId) }
                     }
                 }
             }

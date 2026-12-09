@@ -2,6 +2,7 @@ package com.unir.tfg.gastroarcea.domain.repository;
 
 import com.unir.tfg.gastroarcea.data.ExperienciaDO
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
+import com.unir.tfg.gastroarcea.data.FiltroExperienciasDO
 import com.unir.tfg.gastroarcea.data.GrupoDO
 import com.unir.tfg.gastroarcea.data.MiembroGrupoDO
 import com.unir.tfg.gastroarcea.data.ds.BbddDS
@@ -15,6 +16,16 @@ interface BbddRepositoryInterface {
     )
 
     suspend fun obtenerExperiencias(): List<ExperienciaFeedDO>
+
+    suspend fun obtenerExperiencias(filtro: FiltroExperienciasDO = FiltroExperienciasDO()): List<ExperienciaFeedDO>
+
+    suspend fun actualizarExperiencia(
+        experienciaId: Long,
+        pExperiencia: ExperienciaDO,
+        urlsImagenesNuevas: List<String>,
+        idsImagenesEliminadas: List<Long>,
+        gruposIds: List<Long>
+    )
 
     // Grupos
     suspend fun obtenerMisGrupos(): Result<List<GrupoDO>>
@@ -36,8 +47,28 @@ public class BbddRepository(private val bbddDS: BbddDS = BbddDS()) : BbddReposit
         bbddDS.guardarExperiencia(pExperiencia, urlsImagenes, gruposIds)
     }
 
+    override suspend fun actualizarExperiencia(
+        experienciaId: Long,
+        pExperiencia: ExperienciaDO,
+        urlsImagenesNuevas: List<String>,
+        idsImagenesEliminadas: List<Long>,
+        gruposIds: List<Long>
+    ) {
+        bbddDS.actualizarExperiencia(
+            experienciaId = experienciaId,
+            pExperiencia = pExperiencia,
+            urlsImagenesNuevas = urlsImagenesNuevas,
+            idsImagenesEliminadas = idsImagenesEliminadas,
+            gruposIds = gruposIds
+        )
+    }
+
     override suspend fun obtenerExperiencias(): List<ExperienciaFeedDO> {
         return bbddDS.obtenerExperiencias()
+    }
+
+    override suspend fun obtenerExperiencias(filtro: FiltroExperienciasDO): List<ExperienciaFeedDO> {
+        return bbddDS.obtenerExperiencias(filtro)
     }
 
     override suspend fun obtenerMisGrupos(): Result<List<GrupoDO>> {

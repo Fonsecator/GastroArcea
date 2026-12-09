@@ -10,6 +10,7 @@ import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -60,6 +61,16 @@ class StorageDS {
         withContext(Dispatchers.IO) {
             val imgsSubidas = mutableListOf<ImagenSubida>()
 
+            suspend fun limpiarSubidasParciales() {
+                if (imgsSubidas.isNotEmpty()) {
+                    withContext(NonCancellable) {
+                        runCatching {
+                            eliminarImagenes(imgsSubidas.map { it.fileName })
+                        }
+                    }
+                }
+            }
+
             try {
                 for (uri in pUris) {
                     val imgSubida = uploadImagenExperiencia(pAppContext, uri)
@@ -67,33 +78,36 @@ class StorageDS {
                 }
                 imgsSubidas
             } catch (e: CancellationException) {
-                eliminarImagenes(imgsSubidas.map { it.fileName })
+                limpiarSubidasParciales()
                 throw e
             } catch (e: FileNotFoundException) {
                 e.printStackTrace()
-                eliminarImagenes(imgsSubidas.map { it.fileName })
+                limpiarSubidasParciales()
                 throw IOException(
-                    "Alguna de las imágenes seleccionadas no encuentra en el dispositivo",
+                    "Alguna de las imágenes seleccionadas no se encuentra en el dispositivo",
                     e
                 )
             } catch (e: SecurityException) {
-                eliminarImagenes(imgsSubidas.map { it.fileName })
+                limpiarSubidasParciales()
                 throw IOException("No se puede acceder a alguna de las imágenes seleccionadas.", e)
             } catch (e: RestException) {
-                eliminarImagenes(imgsSubidas.map { it.fileName })
+                limpiarSubidasParciales()
                 throw IOException(
-                    "Error del servidor al subir una de las imagenes seleccionadas (${e.statusCode}): ${e.error}.",
+                    "Error del servidor al subir una de las imágenes seleccionadas (${e.statusCode}): ${e.error}.",
                     e
                 )
             } catch (e: HttpRequestException) {
-                eliminarImagenes(imgsSubidas.map { it.fileName })
+                limpiarSubidasParciales()
                 throw IOException(
-                    "Error de conexión al subir alguna de las imagenes seleccionadas.",
+                    "Error de conexión al subir alguna de las imágenes seleccionadas.",
                     e
                 )
             } catch (e: OutOfMemoryError) {
-                eliminarImagenes(imgsSubidas.map { it.fileName })
-                throw IOException("Alguna de las imagenes seleccionadas es demasiado grande.", e)
+                limpiarSubidasParciales()
+                throw IOException("Alguna de las imágenes seleccionadas es demasiado grande.", e)
+            } catch (e: Exception) {
+                limpiarSubidasParciales()
+                throw IOException("Error inesperado al subir las imágenes seleccionadas.", e)
             }
         }
 }
