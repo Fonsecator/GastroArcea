@@ -163,6 +163,7 @@ fun FeedScreen(
                                 ) { experiencia ->
                                     ExperienciaCard(
                                         experiencia,
+                                        onFavoritoClick = { viewModel.actualizarFavorito(experiencia.id) },
                                         onClick = {
                                             irAPantalla("${Screen.DetalleExperiencia.name}/${experiencia.id}")
                                         })

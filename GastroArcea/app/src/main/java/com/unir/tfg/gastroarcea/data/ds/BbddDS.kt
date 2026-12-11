@@ -6,6 +6,7 @@ import com.unir.tfg.gastroarcea.data.ExperienciaDO
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
 import com.unir.tfg.gastroarcea.data.ExperienciaGrupoDO
 import com.unir.tfg.gastroarcea.data.ExperienciaResultDO
+import com.unir.tfg.gastroarcea.data.FavoritoDO
 import com.unir.tfg.gastroarcea.data.FiltroExperienciasDO
 import com.unir.tfg.gastroarcea.data.GrupoDO
 import com.unir.tfg.gastroarcea.data.ImagenExperienciaDO
@@ -42,24 +43,27 @@ class BbddDS {
     /**
      * Devuelve la lista de experiencias del usuario actual segun el filtro aplicado.
      */
-    suspend fun obtenerExperiencias(filtro: FiltroExperienciasDO): List<ExperienciaFeedDO> {
+    suspend fun obtenerExperiencias(pFiltro: FiltroExperienciasDO): List<ExperienciaFeedDO> {
         return supabaseClient.postgrest["gastroarcea_v_experiencias_feed"]
             .select(
                 columns = Columns.raw("*, imagenesExperiencia(*)")
             ) {
                 filter {
-                    if (filtro.nombreRestaurante.isNotBlank()) {
-                        ilike("lugar", "%${filtro.nombreRestaurante.trim()}%")
+                    if (pFiltro.nombreRestaurante.isNotBlank()) {
+                        ilike("lugar", "%${pFiltro.nombreRestaurante.trim()}%")
                     }
-                    if (filtro.usuarioCreador.isNotBlank()) {
-                        val termino = "%${filtro.usuarioCreador.trim().removePrefix("@")}%"
+                    if (pFiltro.usuarioCreador.isNotBlank()) {
+                        val termino = "%${pFiltro.usuarioCreador.trim().removePrefix("@")}%"
                         ilike("creador_nombre", termino)
                     }
-                    filtro.valoracion?.let { valSeleccionada ->
+                    pFiltro.valoracion?.let { valSeleccionada ->
                         eq("valoracion", valSeleccionada.valor)
                     }
-                    filtro.grupoId?.let { idGrupo ->
+                    pFiltro.grupoId?.let { idGrupo ->
                         contains("grupos_ids", listOf(idGrupo))
+                    }
+                    if (pFiltro.soloFavoritas) {
+                        eq("es_favorita", true)
                     }
                 }
                 order("created_at", Order.DESCENDING)
@@ -339,5 +343,26 @@ class BbddDS {
                     eq("id", pGrupoId)
                 }
             }
+    }
+
+    /**
+     * Actualiza el flag es_favorito
+     */
+    suspend fun agregarFavorito(usuarioId: String, experienciaId: Long) {
+        supabaseClient.postgrest["favoritos"].insert(
+            FavoritoDO(usuarioId = usuarioId, experienciaId = experienciaId)
+        )
+    }
+
+    /**
+     * Elimina el flag es_favorito
+     */
+    suspend fun eliminarFavorito(usuarioId: String, experienciaId: Long) {
+        supabaseClient.postgrest["favoritos"].delete {
+            filter {
+                eq("usuario_id", usuarioId)
+                eq("experiencia_id", experienciaId)
+            }
+        }
     }
 }

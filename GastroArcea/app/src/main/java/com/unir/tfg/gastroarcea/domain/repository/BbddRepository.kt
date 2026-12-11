@@ -6,6 +6,8 @@ import com.unir.tfg.gastroarcea.data.FiltroExperienciasDO
 import com.unir.tfg.gastroarcea.data.GrupoDO
 import com.unir.tfg.gastroarcea.data.MiembroGrupoDO
 import com.unir.tfg.gastroarcea.data.ds.BbddDS
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface BbddRepositoryInterface {
     //Experiencias
@@ -35,7 +37,7 @@ interface BbddRepositoryInterface {
     suspend fun unirseAGrupo(codigo: String): Result<GrupoDO>
     suspend fun obtenerMiembrosGrupo(grupoId: Long): Result<List<MiembroGrupoDO>>
     suspend fun actualizarNombreGrupo(grupoId: Long, nuevoNombre: String): Result<Unit>
-
+    suspend fun actualizarFavorito(usuarioId: String, experienciaId: Long, marcarComoFavorito: Boolean)
 }
 
 public class BbddRepository(private val bbddDS: BbddDS = BbddDS()) : BbddRepositoryInterface {
@@ -97,6 +99,18 @@ public class BbddRepository(private val bbddDS: BbddDS = BbddDS()) : BbddReposit
 
     override suspend fun actualizarNombreGrupo(grupoId: Long, nuevoNombre: String): Result<Unit> {
         return bbddDS.actualizarNombreGrupo(grupoId, nuevoNombre)
+    }
+
+    override suspend fun actualizarFavorito(
+        usuarioId: String,
+        experienciaId: Long,
+        marcarComoFavorito: Boolean
+    ) {
+        if (marcarComoFavorito) {
+            bbddDS.agregarFavorito(usuarioId, experienciaId)
+        } else {
+            bbddDS.eliminarFavorito(usuarioId, experienciaId)
+        }
     }
 }
 

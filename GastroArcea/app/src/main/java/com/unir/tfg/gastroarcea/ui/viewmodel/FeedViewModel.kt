@@ -32,7 +32,8 @@ sealed interface FeedUiState {
 }
 
 class FeedViewModel(
-    private val authRepository: AuthRepositoryInterface = AuthRepository()
+    private val authRepository: AuthRepositoryInterface = AuthRepository(),
+    private val bbddRepository: BbddRepositoryInterface = BbddRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<FeedUiState>(FeedUiState.Idle)
@@ -107,6 +108,38 @@ class FeedViewModel(
         }
     }
 
+    fun actualizarFavorito(experienciaId: Long) {
+        viewModelScope.launch {
+            val currentState = _uiState.value as? FeedUiState.Success ?: return@launch
+            val uid = withContext(Dispatchers.IO) { authRepository.getCurrentUser() }
+            val experienciaActual =
+                currentState.experiencias.find { it.id == experienciaId } ?: return@launch
+
+            val nuevoEstado = !experienciaActual.esFavorita
+
+            _uiState.value = currentState.copy(
+                experiencias = currentState.experiencias.map { exp ->
+                    if (exp.id == experienciaId) exp.copy(esFavorita = nuevoEstado) else exp
+                }
+            )
+
+            try {
+                bbddRepository.actualizarFavorito(
+                    usuarioId = uid?: "",
+                    experienciaId = experienciaId,
+                    marcarComoFavorito = nuevoEstado
+                )
+            } catch (e: Exception) {
+                val estadoTrasFallo = _uiState.value as? FeedUiState.Success ?: return@launch
+                _uiState.value = estadoTrasFallo.copy(
+                    experiencias = estadoTrasFallo.experiencias.map { exp ->
+                        if (exp.id == experienciaId) exp.copy(esFavorita = !nuevoEstado) else exp
+                    }
+                )
+            }
+        }
+
+    }
 
     /*
     Resetea el estado de la interfaz de login

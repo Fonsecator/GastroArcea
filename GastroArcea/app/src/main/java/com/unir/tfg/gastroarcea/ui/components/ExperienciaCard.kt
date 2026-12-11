@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -37,11 +36,15 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.unir.tfg.gastroarcea.data.ExperienciaFeedDO
 import com.unir.tfg.gastroarcea.ui.theme.NavyPrimaryLight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.IconButton
 
 
 @Composable
 fun ExperienciaCard(
     experiencia: ExperienciaFeedDO,
+    onFavoritoClick: () -> Unit = {},
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -168,10 +171,10 @@ fun ExperienciaCard(
                 }
 
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-
                     val texto_creador = buildAnnotatedString {
                         if (experiencia.descripcion.isNullOrBlank()) {
                             append("Publicado por ")
@@ -188,11 +191,35 @@ fun ExperienciaCard(
 
                     Text(
                         text = texto_creador,
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+
+                    IconButton(
+                        onClick = onFavoritoClick,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (experiencia.esFavorita) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Outlined.FavoriteBorder
+                            },
+                            contentDescription = if (experiencia.esFavorita) {
+                                "Quitar de favoritos"
+                            } else {
+                                "Marcar como favorita"
+                            },
+                            tint = if (experiencia.esFavorita) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
                 }
             }
         }

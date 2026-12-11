@@ -34,6 +34,12 @@ data class ImagenExperienciaDO(
 )
 
 @Serializable
+data class FavoritoDO(
+    @SerialName("usuario_id") val usuarioId: String,
+    @SerialName("experiencia_id") val experienciaId: Long
+)
+
+@Serializable
 data class ExperienciaFeedDO(
     @SerialName("id") val id: Long,
     @SerialName("lugar") val lugar: String,
@@ -49,5 +55,7 @@ data class ExperienciaFeedDO(
     @SerialName("grupos_nombres") val gruposNombres: List<String> = emptyList(),
 
     @SerialName("imagenesExperiencia")
-    val imagenes: List<ImagenExperienciaDO> = emptyList()
+    val imagenes: List<ImagenExperienciaDO> = emptyList(),
+
+    @SerialName("es_favorita") val esFavorita: Boolean = false
 )
